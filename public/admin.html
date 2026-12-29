@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Админ-панель — Spotify Remaster</title>
+  <link rel="icon" href="./images/cover.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="admin.css?v=3">
+</head>
+<body>
+  <header class="admin-topbar">
+    <div class="admin-brand">
+      <span class="admin-logo">👑</span>
+      <div>
+        <div class="admin-title">Spotify Remaster — Админ-панель</div>
+        <div class="admin-sub" id="admin-sub">загрузка…</div>
+      </div>
+    </div>
+    <div class="admin-actions">
+      <a class="admin-btn ghost" href="/">← К плееру</a>
+      <button class="admin-btn ghost" id="logout-btn" type="button" hidden>Выйти</button>
+      <button class="admin-btn" id="refresh-btn" type="button" hidden>Обновить</button>
+    </div>
+  </header>
+
+  <main class="admin-main">
+    <!-- Вход администратора -->
+    <section class="panel" id="login-panel">
+      <h2 class="panel-title">🔐 Вход администратора</h2>
+      <label class="field">
+        <span class="field-label">Логин</span>
+        <input id="login-username" class="admin-input" type="text" placeholder="admin" autocomplete="username">
+      </label>
+      <label class="field">
+        <span class="field-label">Пароль</span>
+        <input id="login-password" class="admin-input" type="password" placeholder="••••" autocomplete="current-password">
+      </label>
+      <button class="admin-btn" id="login-btn" type="button">Войти</button>
+      <span id="login-msg" class="msg"></span>
+    </section>
+
+    <!-- Пользователи -->
+    <section class="panel" id="users-panel" hidden>
+      <div class="panel-head">
+        <h2 class="panel-title">👥 Пользователи</h2>
+        <input id="user-search" class="admin-input search" type="search" placeholder="Поиск по имени…">
+      </div>
+
+      <div class="table-wrap">
+        <table class="users-table">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Имя</th>
+              <th>Роль</th>
+              <th>Статус</th>
+              <th>Блокировка</th>
+            </tr>
+          </thead>
+          <tbody id="users-body"></tbody>
+        </table>
+      </div>
+      <div id="users-empty" class="empty">Пользователи не найдены</div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast"></div>
+
+  <script src="admin.js?v=4"></script>
+</body>
+</html>
