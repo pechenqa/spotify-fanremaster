@@ -21,6 +21,7 @@ class AudioController {
    * @param {Function}               [options.onTimeUpdate]    — (currentTime, duration) => void
    * @param {Function}               [options.onPlayStateChange] — (isPlaying) => void
    * @param {Function}               [options.onEnded]         — (track, index) => void  (override авто-next)
+   * @param {Function}               [options.shouldEndNow]    — () => boolean (не зацикливать repeat-one, например таймер «до конца трека»)
    * @param {Function}               [options.onError]         — (err, track, index) => void  (override обработки ошибок)
    * @param {Function}               [options.onLoading]       — (isLoading) => void
    */
@@ -55,6 +56,7 @@ class AudioController {
       timeUpdate:   options.onTimeUpdate      || null,
       playChange:   options.onPlayStateChange || null,
       ended:        options.onEnded           || null,
+      shouldEndNow: options.shouldEndNow      || null,
       error:        options.onError           || null,
       loading:      options.onLoading         || null
     };
@@ -408,7 +410,8 @@ class AudioController {
 
     a.addEventListener('ended', () => {
       this._setLoading(false);
-      if (this.repeatOne) { this.seekTo(0); this.play(); return; }
+      const endNow = this._cb.shouldEndNow ? Boolean(this._cb.shouldEndNow()) : false;
+      if (this.repeatOne && !endNow) { this.seekTo(0); this.play(); return; }
       const current = this.getCurrentTrack();
       if (this._cb.ended) {
         this._cb.ended(current, this.currentIndex);   // полный override пользователем

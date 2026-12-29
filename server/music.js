@@ -554,6 +554,223 @@ async function fetchArtwork(rawUrl) {
   });
 }
 
+/* ---------- Обложки Internet Archive (через сервер: стабильнее и без CORS для canvas) ---------- */
+
+async function fetchArchiveArtwork(rawUrl) {
+  const url = String(rawUrl || '').trim();
+  if (!/^https:\/\/archive\.org\/services\/img\/[A-Za-z0-9._%\-]+$/i.test(url)) throw new Error('Домен изображения не разрешён');
+  return withCache(`art:ia:${url}`, 30 * 60 * 1000, async () => {
+    const { res, body } = await fetchTimed(url, { headers: { Accept: 'image/*', 'User-Agent': BROWSER_UA } }, 7000);
+    if (!res.ok) throw new Error(`Artwork HTTP ${res.status}`);
+    if (res.url && /notfound/i.test(res.url)) throw new Error('Обложка не найдена');
+    const type = String(res.headers.get('content-type') || 'image/jpeg').split(';')[0].trim();
+    if (!/^image\//i.test(type) || body.length < 100 || body.length > 4 * 1024 * 1024) throw new Error('Некорректное изображение');
+    return { type, data: body };
+  });
+}
+
+/* ---------- Текст песни: LRCLIB (с синхронизацией) + lyrics.ovh, кэш ---------- */
+
+const LYRICS_UA = 'SpotifyRemaster/1.0 (local music player)';
+
+function tidyLyricsTitle(raw) {
+  let t = clean(raw);
+  t = t.replace(/\s*[\(\[][^\)\]]*(remaster|remastered|lyrics|audio|official|video|hd|hq|prod\.?|free|download|bonus|deluxe|explicit|clean|mono|stereo|anniversary|edition|version|live|acoustic|instrumental)[^\)\]]*[\)\]]/gi, ' ');
+  t = t.replace(/\s*[-–—]\s*(official\s*(video|audio|lyrics)?|lyrics|audio|remaster(ed)?|hd|hq|prod\.?.*)$/i, ' ');
+  t = t.replace(/\s+/g, ' ').trim();
+  return t || clean(raw);
+}
+
+function tidyLyricsArtist(raw) {
+  let a = clean(raw);
+  a = a.replace(/\s*[\(\[][^\)\]]*(official|topic|vevo|records?|music|audio)[^\)\]]*[\)\]]/gi, ' ');
+  a = a.replace(/\s*[-–—]\s*(official|topic|music|vevo|records?).*$/i, ' ');
+  a = a.replace(/\s+(feat\.?|ft\.?|featuring)\s+.*$/i, ' ');
+  a = a.replace(/\s+/g, ' ').trim();
+  return a || clean(raw);
+}
+
+function simpleLyricsArtist(raw) {
+  return tidyLyricsArtist(raw).replace(/\s*[,&]\s*.*$/, '').trim();
+}
+
+function lyricsNorm(value) {
+  return String(value == null ? '' : value)
+    .toLowerCase()
+    .replace(/ё/g, 'е')
+    .replace(/\([^)]*\)|\[[^\]]*\]/g, ' ')
+    .replace(/\s*[-–—]\s*(remaster(ed)?|official.*|lyrics.*|audio.*|hd|hq|prod\.?.*)$/i, ' ')
+    .replace(/\b(feat\.?|ft\.?|featuring)\b.*$/i, ' ')
+    .replace(/[^a-zа-я0-9]+/g, ' ')
+    .trim();
+}
+
+function lrclibSearch(params) {
+  const qs = new URLSearchParams(params).toString();
+  return fetchJson('https://lrclib.net/api/search?' + qs, {
+    timeout: 6500,
+    headers: { Accept: 'application/json', 'User-Agent': LYRICS_UA }
+  }).then((data) => (Array.isArray(data) ? data : []));
+}
+
+function scoreLyricsCandidate(candidate, artistRaw, titleRaw, duration) {
+  if (!candidate) return -Infinity;
+  const titleN = lyricsNorm(tidyLyricsTitle(titleRaw));
+  const candTitleN = lyricsNorm(candidate.trackName || candidate.name);
+  const artistN = lyricsNorm(tidyLyricsArtist(artistRaw));
+  const candArtistN = lyricsNorm(candidate.artistName);
+  if (!candTitleN) return -Infinity;
+
+  let titleScore;
+  if (titleN && candTitleN === titleN) titleScore = 60;
+  else if (titleN && candTitleN.includes(titleN)) titleScore = 46;
+  else if (titleN && titleN.includes(candTitleN)) titleScore = 36;
+  else {
+    const a = titleN.split(' ').filter(Boolean);
+    const b = new Set(candTitleN.split(' ').filter(Boolean));
+    let inter = 0;
+    a.forEach((w) => { if (b.has(w)) inter++; });
+    titleScore = a.length ? (inter / a.length) * 38 : 0;
+  }
+  if (titleScore < 14) return -Infinity;
+
+  let artistScore = 0;
+  if (artistN && candArtistN) {
+    if (candArtistN.includes(artistN) || artistN.includes(candArtistN)) artistScore = 20;
+    else {
+      const a = artistN.split(' ').filter(Boolean);
+      const b = new Set(candArtistN.split(' ').filter(Boolean));
+      let inter = 0;
+      a.forEach((w) => { if (b.has(w)) inter++; });
+      artistScore = a.length ? Math.min(16, (inter / a.length) * 18) : 0;
+    }
+  }
+
+  let durScore = 4;
+  const want = Number(duration) || 0;
+  const got = Number(candidate.duration) || 0;
+  if (want > 0 && got > 0) {
+    const diff = Math.abs(want - got);
+    if (diff <= 4) durScore = 16;
+    else if (diff <= 12) durScore = 10;
+    else if (diff <= 30) durScore = 4;
+    else if (diff > 80) durScore = -8;
+  }
+
+  const synced = Boolean(candidate.syncedLyrics && String(candidate.syncedLyrics).trim());
+  const plain = Boolean(candidate.plainLyrics && String(candidate.plainLyrics).trim());
+  const extra = (synced ? 10 : 0) + (plain ? 4 : 0) + (candidate.instrumental ? -35 : 0);
+  return titleScore + artistScore + durScore + extra;
+}
+
+function pickLyricsCandidate(pool, artistRaw, titleRaw, duration) {
+  let best = null;
+  let bestScore = 40;
+  pool.forEach((candidate) => {
+    const score = scoreLyricsCandidate(candidate, artistRaw, titleRaw, duration);
+    if (score > bestScore) { best = candidate; bestScore = score; }
+  });
+  return best;
+}
+
+function lrcToPlain(lrc) {
+  return String(lrc || '').split(/\r?\n/).map((line) =>
+    line.replace(/\[[^\]]*\]/g, '').replace(/<[^>]*>/g, '').trim()
+  ).filter(Boolean).join('\n');
+}
+
+async function fetchFromLyricsOvh(artist, title) {
+  const url = `https://api.lyrics.ovh/v1/${encodeURIComponent(artist)}/${encodeURIComponent(title)}`;
+  const data = await fetchJson(url, { timeout: 6000, headers: { Accept: 'application/json' } });
+  const text = String((data && data.lyrics) || '')
+    .replace(/\r\n/g, '\n')
+    .replace(/^Paroles de la chanson[^\n]*\n/i, '')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+  if (!text || text.length < 20) throw new Error('Текст не найден');
+  return {
+    lyrics: text.slice(0, 20000),
+    synced: '',
+    artist,
+    title,
+    source: 'lyrics.ovh',
+    instrumental: false
+  };
+}
+
+async function fetchLyrics(rawArtist, rawTitle, rawDuration) {
+  const artistRaw = clean(rawArtist);
+  const titleRaw = clean(rawTitle);
+  if (!artistRaw || !titleRaw) throw new Error('Не указаны исполнитель и название');
+  const title = tidyLyricsTitle(titleRaw);
+  const artist = tidyLyricsArtist(artistRaw);
+  const artistSimple = simpleLyricsArtist(artistRaw);
+  const duration = Math.max(0, Math.round(Number(rawDuration) || 0));
+  const key = `lyrics:v2:${artist.toLowerCase()}|${title.toLowerCase()}|${Math.round(duration / 5) * 5}`;
+
+  return withCache(key, 6 * 60 * 60 * 1000, async () => {
+    // 1) LRCLIB — открытая база с обычными и синхронизированными (LRC) текстами.
+    const pool = [];
+    const seen = new Set();
+    const add = (list) => {
+      (list || []).forEach((item) => {
+        if (!item) return;
+        const id = item.id || `${item.artistName}|${item.trackName}|${item.duration}`;
+        if (seen.has(id)) return;
+        seen.add(id);
+        pool.push(item);
+      });
+    };
+    const queries = [
+      { artist_name: artist, track_name: title },
+      { q: (artist + ' ' + title).trim() }
+    ];
+    if (artistSimple && artistSimple !== artist) {
+      queries.push({ artist_name: artistSimple, track_name: title });
+    }
+    const settled = await Promise.allSettled(queries.map((q) => lrclibSearch(q)));
+    settled.forEach((r) => { if (r.status === 'fulfilled') add(r.value); });
+
+    let best = pickLyricsCandidate(pool, artistRaw, titleRaw, duration);
+    if (!best) {
+      // Вторая попытка — свободный поиск по названию (иногда исполнитель в теге указан иначе).
+      try {
+        const more = await lrclibSearch({ q: title });
+        add(more);
+        if (artistSimple) add(await lrclibSearch({ q: (artistSimple + ' ' + title).trim() }));
+        best = pickLyricsCandidate(pool, artistRaw, titleRaw, duration);
+      } catch (err) { /* переходим к резервному источнику */ }
+    }
+
+    if (best) {
+      const synced = String(best.syncedLyrics || '').trim();
+      let plain = String(best.plainLyrics || '').trim();
+      if (!plain && synced) plain = lrcToPlain(synced);
+      const instrumental = Boolean(best.instrumental) || (!plain && !synced);
+      return {
+        lyrics: plain.replace(/\r\n/g, '\n').slice(0, 20000),
+        synced: synced.slice(0, 30000),
+        artist,
+        title,
+        source: 'LRCLIB',
+        instrumental,
+        matched: {
+          artist: best.artistName || '',
+          title: best.trackName || best.name || '',
+          duration: Number(best.duration) || 0
+        }
+      };
+    }
+
+    // 2) Резерв — lyrics.ovh (обычный текст без таймкодов).
+    try {
+      return await fetchFromLyricsOvh(artist, title);
+    } catch (err) {
+      throw new Error('Текст не найден: LRCLIB и lyrics.ovh не дали результата');
+    }
+  });
+}
+
 /* ============================================================
    Internet Archive — открытые релизы netlabel'ов, полные MP3
    ============================================================ */
@@ -679,7 +896,7 @@ async function iaItemTracks(identifier, maxTracks = 4) {
       title: title || 'Без названия',
       artist,
       album: itemTitle.slice(0, 90),
-      thumbnail: `https://archive.org/services/img/${encodeURIComponent(id)}`,
+      thumbnail: '/api/music/art?u=' + encodeURIComponent(`https://archive.org/services/img/${encodeURIComponent(id)}`),
       duration: seconds,
       streamUrl: `https://archive.org/download/${encodeURIComponent(id)}/${fileName.split('/').map(encodeURIComponent).join('/')}`,
       hls: false,
@@ -1034,6 +1251,15 @@ const CC_INSTRUMENTAL = {
 /* ---------- Миксы (подборки) ---------- */
 
 const MIX_DEFS = [
+  {
+    id: 'premiere',
+    title: 'Премьера',
+    subtitle: 'Свежие находки и громкие новинки',
+    scQueries: ['new music', 'new release', 'fresh music', 'electro pop', 'indie pop'],
+    iaQueries: ['new music', 'pop'],
+    ccQueries: [{ q: 'pop', mode: 'tags' }],
+    accent: '#ff6b8b'
+  },
   {
     id: 'focus',
     title: 'Фокус и работа',
@@ -1390,6 +1616,8 @@ module.exports = {
   getSoundCloudHlsNextSegments,
   invalidateSoundCloudHls,
   fetchArtwork,
+  fetchArchiveArtwork,
+  fetchLyrics,
   normalizeWaveConfig,
   isSeasonal
 };

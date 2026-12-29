@@ -74,6 +74,11 @@
       return request('/api/music/mix/' + encodeURIComponent(id), { variant: variant || 0 }, { timeout: 35000 });
     },
 
+    /** Текст песни: { lyrics, synced, artist, title, source, instrumental } */
+    lyrics(artist, title, duration) {
+      return request('/api/music/lyrics', { artist, title, duration }, { timeout: 20000 });
+    },
+
     /** Доступность источников */
     health() {
       return request('/api/music/health', {}, { timeout: 20000 });

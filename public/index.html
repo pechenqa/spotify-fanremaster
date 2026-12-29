@@ -2,12 +2,15 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#080b09">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#020504">
   <meta name="description" content="Spotify Remaster — персональная волна музыки: настройте настроение, слушайте подборки и ищите треки.">
   <title>Spotify Remaster — Моя волна</title>
   <link rel="icon" href="./images/cover.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./fonts/manrope.css?v=1">
   <link rel="stylesheet" href="./style.css?v=11">
+  <link rel="stylesheet" href="./theme.css?v=6">
+  <link rel="stylesheet" href="./liquid.css?v=1">
 </head>
 <body>
 
@@ -35,7 +38,14 @@
     <symbol id="i-wave" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M2 12c2.4 0 2.4-5 4.8-5s2.4 10 4.8 10 2.4-10 4.8-10 2.4 5 4.8 5"/></g></symbol>
     <symbol id="i-sparkles" viewBox="0 0 24 24"><g fill="currentColor"><path d="m12 3-1.9 5.8L4 10.7l6.1 1.9L12 18.5l1.9-5.9 6.1-1.9-6.1-1.9L12 3Z"/><path d="m5 2 .75 2.25L8 5l-2.25.75L5 8l-.75-2.25L2 5l2.25-.75L5 2Zm15 11 .65 1.85 1.85.65-1.85.65L20 18l-.65-1.85L17.5 15.5l1.85-.65L20 13Z"/></g></symbol>
     <symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-chevron-up" viewBox="0 0 24 24"><path d="m18 15-6-6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
     <symbol id="i-close" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></g></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><g fill="currentColor"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></g></symbol>
+    <symbol id="i-share" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4"/><path d="m8 8 4-4 4 4"/><path d="M5 12v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></g></symbol>
+    <symbol id="i-queue" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h12M4 12h12M4 18h7"/></g><path d="m14 14.5 6 3.5-6 3.5v-7Z" fill="currentColor"/></symbol>
+    <symbol id="i-lyrics" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 7h14M5 12h10M5 17h12"/></g></symbol>
+    <symbol id="i-timer" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="7.5"/><path d="M12 9.5V13l2.6 1.6"/><path d="M9.5 3h5"/></g></symbol>
   </svg>
 
   <div class="ambient" aria-hidden="true">
@@ -46,7 +56,7 @@
 
   <div class="app" id="app">
 
-    <!-- Затемнение под выезжающей панелью настроек на планшетах/телефонах -->
+    <!-- Затемнение под выезжающей панелью настроек -->
     <div class="drawer-backdrop" id="drawer-backdrop" aria-hidden="true"></div>
 
     <!-- ================= ПАНЕЛЬ НАСТРОЙКИ ВОЛНЫ ================= -->
@@ -124,13 +134,16 @@
 
     <!-- ================= ОСНОВНАЯ ОБЛАСТЬ ================= -->
     <div class="workspace">
-      <header class="topbar">
-        <button class="menu-btn" id="open-config" type="button" aria-label="Открыть настройки волны">
-          <svg class="icon"><use href="#i-sliders"></use></svg>
-          <span>Настроить</span>
-        </button>
+      <header class="topbar" id="topbar">
+        <a class="brand" href="#" id="brand-home" aria-label="Spotify Remaster — на главную">
+          <span class="brand-mark" aria-hidden="true"><svg class="icon"><use href="#i-wave"></use></svg></span>
+          <span class="brand-word">Spotify <em>Remaster</em></span>
+        </a>
 
-        <div class="search-box" role="search">
+        <div class="search-box" id="search-box" role="search">
+          <button class="search-back" id="search-back" type="button" aria-label="Закрыть поиск">
+            <svg class="icon"><use href="#i-chevron-left"></use></svg>
+          </button>
           <svg class="icon search-box-icon"><use href="#i-search"></use></svg>
           <input id="search-input" type="search" placeholder="Артист, трек или настроение…" autocomplete="off" spellcheck="false" aria-label="Поиск музыки" enterkeyhint="search">
           <kbd class="search-kbd" id="search-kbd">Ctrl K</kbd>
@@ -140,7 +153,10 @@
         </div>
 
         <div class="topbar-actions">
-          <button class="top-fav" id="favorites-btn" type="button" title="Избранное">
+          <button class="icon-btn search-toggle" id="search-toggle" type="button" aria-label="Поиск" title="Поиск (Ctrl K)" aria-expanded="false">
+            <svg class="icon"><use href="#i-search"></use></svg>
+          </button>
+          <button class="top-fav" id="favorites-btn" type="button" title="Избранное" aria-label="Избранное" aria-pressed="false">
             <svg class="icon"><use href="#i-heart"></use></svg>
             <span class="top-fav-label">Избранное</span>
             <span class="count-badge" id="fav-count">0</span>
@@ -149,31 +165,33 @@
             <svg class="icon"><use href="#i-user"></use></svg>
           </a>
         </div>
+
+        <button class="menu-btn" id="open-config" type="button" hidden aria-label="Открыть настройки волны">
+          <svg class="icon"><use href="#i-sliders"></use></svg>
+          <span>Настроить</span>
+        </button>
       </header>
 
       <main class="main-scroll" id="main-scroll">
         <div class="page">
 
-          <!-- ================= МОЯ ВОЛНА ================= -->
+          <!-- ================= МОЯ ВОЛНА (жидкий герой) ================= -->
           <section class="wave-stage" id="wave-section" aria-labelledby="wave-heading">
-            <div class="stage-toolbar">
+            <canvas class="water-canvas" id="water-canvas" aria-hidden="true"></canvas>
+
+            <div class="hero-toolbar">
               <span class="stage-status"><i class="live-dot"></i><span id="wave-source-label">SoundCloud · персональный поток</span></span>
-              <span class="stage-meta" id="wave-meta">Полные треки</span>
+              <span class="hero-toolbar-right">
+                <span class="stage-meta" id="wave-meta">Полные треки</span>
+                <button class="hero-refresh" id="wave-refresh-btn" type="button" aria-label="Обновить волну" title="Обновить волну">
+                  <svg class="icon"><use href="#i-refresh"></use></svg>
+                </button>
+              </span>
             </div>
 
             <div class="orb-stage" id="orb-stage">
               <div class="orb" id="orb">
-                <span class="orb-halo" aria-hidden="true"></span>
-                <span class="orb-ring orb-ring--soft" aria-hidden="true"></span>
-                <span class="orb-ring orb-ring--main" aria-hidden="true"></span>
-                <span class="orb-ring orb-ring--core" aria-hidden="true"></span>
-
                 <div class="orb-content">
-                  <div class="orb-kicker">
-                    <span class="orb-eq" id="orb-eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-                    <span>Моя волна</span>
-                  </div>
-
                   <div class="orb-title-row">
                     <button class="orb-play-btn" id="orb-play" type="button" aria-label="Слушать волну">
                       <svg class="icon"><use href="#i-play"></use></svg>
@@ -182,11 +200,16 @@
                   </div>
 
                   <div class="orb-tags">
-                    <button class="orb-tag" id="orb-config-tag" type="button" title="Изменить настройки волны">
+                    <button class="orb-tag orb-tag--config" id="orb-config-tag" type="button" title="Изменить настройки волны">
                       <svg class="icon"><use href="#i-sliders"></use></svg>
-                      <span id="orb-config-text">В дороге · Популярное</span>
+                      <span id="orb-config-text">Настроить</span>
                     </button>
-                    <span class="orb-tag orb-tag--accent" id="orb-lang-tag">Без слов</span>
+                  </div>
+
+                  <p class="wave-hint">старая версия Spotify Remaster..</p>
+
+                  <div class="orb-meta">
+                    <span class="orb-tag orb-tag--accent" id="orb-lang-tag">В дороге · Популярное · Без слов</span>
                   </div>
 
                   <p class="orb-next" id="wave-next">Собираем вашу волну…</p>
@@ -194,17 +217,10 @@
               </div>
             </div>
 
-            <div class="wave-actions">
-              <button class="btn btn--primary" id="wave-start-btn" type="button">
-                <svg class="icon"><use href="#i-play"></use></svg>
-                <span id="wave-start-label">Слушать волну</span>
-              </button>
-              <button class="btn btn--ghost" id="wave-refresh-btn" type="button">
-                <svg class="icon"><use href="#i-refresh"></use></svg>
-                <span>Обновить</span>
-              </button>
-              <p class="wave-hint">Волна бесконечна: треки сменяют друг друга автоматически.</p>
-            </div>
+            <button class="btn btn--primary" id="wave-start-btn" type="button" hidden>
+              <svg class="icon"><use href="#i-play"></use></svg>
+              <span id="wave-start-label">Слушать волну</span>
+            </button>
           </section>
 
           <!-- ================= ПОДБОРКИ ================= -->
@@ -261,10 +277,10 @@
     <!-- ================= ПЛЕЕР ================= -->
     <footer class="player-bar" id="player-bar" aria-label="Плеер">
       <div class="player-track">
-        <div class="player-cover">
+        <div class="player-cover" id="player-cover-wrap" title="Открыть плеер">
           <img id="player-cover" src="./images/cover.svg" alt="Обложка трека">
         </div>
-        <div class="player-meta">
+        <div class="player-meta" id="player-meta" title="Открыть полноэкранный плеер">
           <div class="player-title" id="player-title">Выберите трек</div>
           <div class="player-artist" id="player-artist">Запустите волну или откройте подборку</div>
         </div>
@@ -303,6 +319,9 @@
 
       <div class="player-extras">
         <span class="source-badge" id="player-source" title="Источник трека">—</span>
+        <button class="icon-btn player-expand" id="player-expand" type="button" aria-label="Открыть полноэкранный плеер" title="Открыть плеер">
+          <svg class="icon"><use href="#i-chevron-up"></use></svg>
+        </button>
         <button class="icon-btn" id="mute-btn" type="button" aria-label="Выключить звук" title="Звук">
           <svg class="icon"><use href="#i-volume"></use></svg>
         </button>
@@ -314,14 +333,136 @@
     </footer>
   </div>
 
+  <!-- ================= ПОЛНОЭКРАННЫЙ ПЛЕЕР ================= -->
+  <section class="fs-player" id="fs-player" role="dialog" aria-modal="true" aria-label="Полноэкранный плеер" data-ink="light" hidden>
+    <div class="fs-bg" aria-hidden="true">
+      <div class="fs-bg-tint" id="fs-tint-a"></div>
+      <div class="fs-bg-tint" id="fs-tint-b"></div>
+      <div class="fs-bg-art" id="fs-art-a"></div>
+      <div class="fs-bg-art" id="fs-art-b"></div>
+      <div class="fs-bg-noise"></div>
+      <div class="fs-bg-vignette"></div>
+    </div>
+
+    <div class="fs-shell" id="fs-shell">
+      <header class="fs-top">
+        <button class="fs-icon-btn fs-close" id="fs-close" type="button" aria-label="Свернуть плеер" title="Свернуть (Esc)">
+          <svg class="icon"><use href="#i-chevron-down"></use></svg>
+        </button>
+        <div class="fs-topline" aria-live="polite">
+          <span class="fs-topline-kicker">Сейчас играет</span>
+          <span class="fs-topline-album" id="fs-album">—</span>
+        </div>
+        <button class="fs-icon-btn" id="fs-menu" type="button" aria-label="Действия с треком" title="Действия">
+          <svg class="icon"><use href="#i-more"></use></svg>
+        </button>
+      </header>
+
+      <div class="fs-main">
+        <div class="fs-art-wrap" id="fs-art-wrap">
+          <div class="fs-art-glow" id="fs-art-glow" aria-hidden="true"></div>
+          <div class="fs-art" id="fs-art">
+            <img id="fs-cover" src="./images/cover.svg" alt="Обложка трека" draggable="false">
+            <span class="explicit-badge fs-explicit" id="fs-explicit" title="Explicit — ненормативная лексика" hidden>E</span>
+          </div>
+        </div>
+
+        <div class="fs-panel">
+          <div class="fs-meta-row">
+            <div class="fs-meta">
+              <span class="fs-mini-cover" aria-hidden="true">
+                <img id="fs-mini-cover" src="./images/cover.svg" alt="">
+              </span>
+              <div class="fs-meta-text">
+                <h2 class="fs-title" id="fs-title">Выберите трек</h2>
+                <div class="fs-artist" id="fs-artist">Spotify Remaster</div>
+              </div>
+            </div>
+            <div class="fs-meta-actions">
+              <button class="fs-icon-btn" id="fs-share" type="button" aria-label="Поделиться треком" title="Поделиться">
+                <svg class="icon"><use href="#i-share"></use></svg>
+              </button>
+              <button class="fs-icon-btn" id="fs-more" type="button" aria-label="Действия с треком" title="Ещё">
+                <svg class="icon"><use href="#i-more"></use></svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="fs-timeline">
+            <input class="fs-range" id="fs-progress" type="range" min="0" max="1000" step="1" value="0" aria-label="Позиция трека">
+            <div class="fs-times">
+              <span id="fs-current">0:00</span>
+              <span id="fs-duration">0:00</span>
+            </div>
+          </div>
+
+          <div class="fs-transport">
+            <button class="fs-tbtn fs-repeat" id="fs-repeat" type="button" aria-label="Повтор" title="Повтор">
+              <svg class="icon"><use href="#i-repeat"></use></svg>
+            </button>
+            <button class="fs-tbtn fs-skip" id="fs-prev" type="button" aria-label="Предыдущий трек" title="Предыдущий">
+              <svg class="icon"><use href="#i-prev"></use></svg>
+            </button>
+            <button class="fs-play" id="fs-play" type="button" aria-label="Играть" title="Играть / Пауза">
+              <svg class="icon"><use href="#i-play"></use></svg>
+            </button>
+            <button class="fs-tbtn fs-skip" id="fs-next" type="button" aria-label="Следующий трек" title="Следующий">
+              <svg class="icon"><use href="#i-next"></use></svg>
+            </button>
+            <button class="fs-tbtn fs-like" id="fs-like" type="button" aria-label="Добавить в избранное" title="В избранное">
+              <svg class="icon"><use href="#i-heart"></use></svg>
+            </button>
+          </div>
+
+          <div class="fs-tools">
+            <button class="fs-tool" id="fs-queue" type="button" aria-label="Очередь воспроизведения" title="Очередь">
+              <svg class="icon"><use href="#i-queue"></use></svg>
+            </button>
+            <button class="fs-tool fs-tool--hq" id="fs-quality" type="button" aria-label="Качество и источник" title="Качество и источник">
+              <span class="fs-hq" aria-hidden="true">HQ</span>
+            </button>
+            <button class="fs-tool" id="fs-lyrics" type="button" aria-label="Текст песни" title="Текст песни">
+              <svg class="icon"><use href="#i-lyrics"></use></svg>
+            </button>
+            <button class="fs-tool" id="fs-timer" type="button" aria-label="Таймер сна" title="Таймер сна">
+              <svg class="icon"><use href="#i-timer"></use></svg>
+              <span class="fs-tool-badge" id="fs-timer-badge" hidden></span>
+            </button>
+            <button class="fs-tool" id="fs-shuffle" type="button" aria-label="Перемешать" title="Перемешать">
+              <svg class="icon"><use href="#i-shuffle"></use></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <button class="fs-handle" id="fs-handle" type="button" aria-label="Свернуть плеер" title="Свернуть плеер">
+        <span></span>
+      </button>
+    </div>
+
+    <div class="fs-sheet" id="fs-sheet" hidden>
+      <div class="fs-sheet-backdrop" id="fs-sheet-backdrop"></div>
+      <div class="fs-sheet-panel" role="dialog" aria-modal="true" aria-labelledby="fs-sheet-title">
+        <div class="fs-sheet-head">
+          <h3 id="fs-sheet-title">Очередь</h3>
+          <button class="fs-icon-btn" id="fs-sheet-close" type="button" aria-label="Закрыть">
+            <svg class="icon"><use href="#i-x"></use></svg>
+          </button>
+        </div>
+        <div class="fs-sheet-body" id="fs-sheet-body"></div>
+      </div>
+    </div>
+  </section>
+
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <!-- Нативный HTML5-аудиоплеер -->
   <audio id="audio-player" preload="metadata"></audio>
 
   <script src="./js/vendor/hls.min.js?v=1"></script>
-  <script src="./js/audioController.js?v=7"></script>
-  <script src="./js/musicApi.js?v=8"></script>
-  <script src="./app.js?v=13"></script>
+  <script src="./js/audioController.js?v=8"></script>
+  <script src="./js/musicApi.js?v=10"></script>
+  <script src="./js/water.js?v=2"></script>
+  <script src="./app.js?v=18"></script>
 </body>
 </html>

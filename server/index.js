@@ -532,15 +532,29 @@ async function proxyAudioStream(req, res, stream) {
   nodeStream.pipe(res);
 }
 
-// GET /api/music/art?u=... — обложки SoundCloud через сервер (кэш + wsrv.nl)
+// GET /api/music/art?u=... — обложки SoundCloud (кэш + wsrv.nl) и Internet Archive через сервер
 app.get('/api/music/art', async (req, res) => {
   try {
-    const image = await music.fetchArtwork(req.query.u);
+    const rawUrl = String(req.query.u || '');
+    const image = /^https:\/\/archive\.org\/services\/img\//i.test(rawUrl)
+      ? await music.fetchArchiveArtwork(rawUrl)
+      : await music.fetchArtwork(rawUrl);
     res.set('Content-Type', image.type);
     res.set('Cache-Control', 'private, max-age=86400');
     res.send(image.data);
   } catch (err) {
     if (!res.headersSent) res.status(404).end();
+  }
+});
+
+// GET /api/music/lyrics?artist=...&title=...&duration=... — текст песни (LRCLIB с LRC-синхронизацией, резерв lyrics.ovh)
+app.get('/api/music/lyrics', async (req, res) => {
+  try {
+    const data = await music.fetchLyrics(req.query.artist, req.query.title, req.query.duration);
+    res.set('Cache-Control', 'private, max-age=3600');
+    res.json(data);
+  } catch (err) {
+    if (!res.headersSent) res.status(404).json({ error: err.message || 'Текст не найден' });
   }
 });
 
